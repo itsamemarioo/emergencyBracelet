@@ -58,7 +58,7 @@ export function DashboardHeader({
         </div>
 
         <div className="staff-tools">
-          <span className="demo-pill">Phase 1 demo</span>
+          <span className="demo-pill">Phase 2 demo</span>
           <span className="staff-identity">
             {staff.name}
             <span className="staff-role">{staff.role}</span>
@@ -73,7 +73,7 @@ export function DashboardHeader({
       <div className="dashboard-intro">
         <p className="eyebrow">Camp health team</p>
         <h1>Good morning, {staff.name.split(" ")[0]}</h1>
-        <p>Here is the current view of the sample patient queue.</p>
+        <p>Review the current patient queue and triage priorities.</p>
       </div>
 
       <div aria-label="Triage summary" className="metric-grid">

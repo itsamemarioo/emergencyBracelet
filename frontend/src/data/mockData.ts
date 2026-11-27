@@ -1,12 +1,21 @@
 import type { Patient, StaffAccount } from "@/types/medical";
 
-// TODO(backend): Replace these fictional records with patients returned by the API.
+// TODO: Replace these fictional records with patients returned by the backend API.
 export const MOCK_PATIENTS: Omit<
   Patient,
   "urgencyScore" | "urgencyLevel"
 >[] = [
   {
-    id: "CF-1042",
+    id: "P-101",
+    braceletId: "BR-1042",
+    name: "Amina K.",
+    age: 34,
+    heightCm: 162,
+    weightKg: 58,
+    gender: "Female",
+    campZone: "Zone A",
+    shelterNumber: "S-14",
+    isConnected: true,
     displayName: "Amina K.",
     location: "Zone A",
     primaryConcern: "Difficulty breathing",
@@ -14,7 +23,16 @@ export const MOCK_PATIENTS: Omit<
     vitals: { heartRate: 136, spo2: 87, temperatureC: 38.4 },
   },
   {
-    id: "CF-1038",
+    id: "P-102",
+    braceletId: "BR-1038",
+    name: "Musa D.",
+    age: 52,
+    heightCm: 174,
+    weightKg: 72,
+    gender: "Male",
+    campZone: "Zone B",
+    shelterNumber: "S-08",
+    isConnected: true,
     displayName: "Musa D.",
     location: "Zone B",
     primaryConcern: "Fever and weakness",
@@ -22,7 +40,16 @@ export const MOCK_PATIENTS: Omit<
     vitals: { heartRate: 116, spo2: 93, temperatureC: 39.1 },
   },
   {
-    id: "CF-1045",
+    id: "P-103",
+    braceletId: "BR-1045",
+    name: "Laila S.",
+    age: 27,
+    heightCm: 159,
+    weightKg: 54,
+    gender: "Female",
+    campZone: "Zone C",
+    shelterNumber: "S-21",
+    isConnected: true,
     displayName: "Laila S.",
     location: "Zone C",
     primaryConcern: "Persistent cough",
@@ -30,7 +57,16 @@ export const MOCK_PATIENTS: Omit<
     vitals: { heartRate: 88, spo2: 96, temperatureC: 37.4 },
   },
   {
-    id: "CF-1031",
+    id: "P-104",
+    braceletId: "BR-1031",
+    name: "Samir H.",
+    age: 41,
+    heightCm: 178,
+    weightKg: 80,
+    gender: "Male",
+    campZone: "Zone D",
+    shelterNumber: "S-03",
+    isConnected: true,
     displayName: "Samir H.",
     location: "Zone D",
     primaryConcern: "Dehydration",
@@ -38,7 +74,16 @@ export const MOCK_PATIENTS: Omit<
     vitals: { heartRate: 112, spo2: 97, temperatureC: 37.2 },
   },
   {
-    id: "CF-1040",
+    id: "P-105",
+    braceletId: "BR-1040",
+    name: "Nadia R.",
+    age: 19,
+    heightCm: 165,
+    weightKg: 60,
+    gender: "Female",
+    campZone: "Zone A",
+    shelterNumber: "S-16",
+    isConnected: true,
     displayName: "Nadia R.",
     location: "Zone A",
     primaryConcern: "Minor wound",
@@ -47,7 +92,7 @@ export const MOCK_PATIENTS: Omit<
   },
 ];
 
-// TODO(backend): Remove the demo credential and authenticate staff with a secure API.
+// TODO: Remove this demo credential and authenticate staff with a secure backend API.
 export const ADMIN_ACCOUNTS: StaffAccount[] = [
   {
     name: "Rila Gt",

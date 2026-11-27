@@ -84,6 +84,141 @@ input:focus-visible {
   padding: 24px;
 }
 
+.login-experience {
+  width: min(100%, 900px);
+  padding: clamp(16px, 4vh, 38px) 0;
+}
+
+.login-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.login-logo-mark {
+  position: relative;
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  border: 1px solid #087c78;
+  border-radius: 20px;
+  color: white;
+  background: linear-gradient(145deg, #12958c, #075e5b);
+  box-shadow: 0 8px 20px rgb(8 124 120 / 20%);
+}
+
+.login-logo-cross {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 2px solid #f3f7f8;
+  border-radius: 50%;
+  color: #087c78;
+  background: white;
+}
+
+.login-title {
+  margin: 15px 0 0;
+  font-size: clamp(32px, 5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.login-description {
+  max-width: 700px;
+  margin: 10px 0 0;
+  color: #536873;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.login-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 26px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-card {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #d6e2e5;
+  border-radius: 12px;
+  color: var(--ink);
+  background: rgb(255 255 255 / 84%);
+  box-shadow: 0 3px 10px rgb(21 48 61 / 3%);
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.feature-card:hover,
+.feature-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: #9dcac4;
+  background: white;
+  box-shadow: 0 10px 22px rgb(21 48 61 / 9%);
+}
+
+.feature-card:focus-visible {
+  outline: 3px solid #1b8c89;
+  outline-offset: 3px;
+}
+
+.feature-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  color: #087c78;
+  background: #e8f4f1;
+}
+
+.feature-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.feature-title {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.feature-description {
+  color: #657984;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.feature-arrow {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #789099;
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.feature-card:hover .feature-arrow,
+.feature-card:focus-visible .feature-arrow {
+  color: var(--teal);
+  transform: translateX(3px);
+}
+
 .brand-lockup {
   display: inline-flex;
   align-items: center;
@@ -141,21 +276,6 @@ input:focus-visible {
   border-radius: 20px;
   background: white;
   box-shadow: 0 18px 55px rgb(21 48 61 / 8%);
-}
-
-.login-brand {
-  margin: 0 auto 30px;
-  color: var(--ink);
-}
-
-.login-brand .brand-icon {
-  border-color: #cce5e1;
-  color: var(--teal);
-  background: #eef8f5;
-}
-
-.login-brand .brand-caption {
-  color: #647984;
 }
 
 .login-card h2 {
@@ -581,6 +701,35 @@ input:focus-visible {
   background: #dff0e5;
 }
 
+.bracelet-badge {
+  display: inline-flex;
+  min-width: 112px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bracelet-badge--connected {
+  color: var(--stable);
+  background: var(--stable-bg);
+}
+
+.bracelet-badge--disconnected {
+  color: var(--critical);
+  background: var(--critical-bg);
+}
+
+.bracelet-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .clinical-disclaimer {
   margin: 14px 2px 0;
   color: #5d707b;
@@ -603,8 +752,19 @@ input:focus-visible {
     padding: 24px;
   }
 
-  .login-brand {
-    margin-bottom: 18px;
+  .login-experience {
+    padding: 12px 0;
+  }
+
+  .login-features {
+    gap: 10px;
+    margin: 18px 0;
+  }
+
+  .feature-card {
+    min-height: 74px;
+    gap: 8px;
+    padding: 10px;
   }
 
   .login-intro {
@@ -691,6 +851,25 @@ input:focus-visible {
   .section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-features {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin: 20px 0;
+  }
+
+  .feature-card {
+    min-height: 68px;
+    padding: 10px 12px;
+  }
+
+  .login-description {
+    font-size: 14px;
   }
 
   .login-card {
