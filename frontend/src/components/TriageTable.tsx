@@ -36,14 +36,21 @@ export function TriageTable({ patients }: TriageTableProps) {
           </thead>
           <tbody>
             {patients.map((patient) => (
-              <tr key={patient.id}>
+              <tr key={patient.id} className="hover:bg-teal-50/40 transition-colors">
                 <td className="min-w-[110px] whitespace-nowrap">
-                  <div className="font-semibold text-slate-900">
-                    {patient.name}
-                  </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
-                    {patient.id}
-                  </div>
+                  <button type="button" className="group text-left cursor-pointer focus:outline-none">
+                    <span className="block font-semibold text-slate-900 group-hover:text-teal-700 transition-colors">
+                      {patient.name}
+                    </span>
+                    <span className="mt-0.5 block">
+                      <span className="text-xs font-mono text-slate-500">
+                        {patient.id}
+                      </span>
+                      <span className="text-xs font-medium text-teal-700 group-hover:underline">
+                        {" "}• View details →
+                      </span>
+                    </span>
+                  </button>
                 </td>
                 <td className="min-w-[140px] whitespace-nowrap">
                   <span className="font-semibold text-slate-800">
