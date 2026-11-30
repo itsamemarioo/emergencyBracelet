@@ -24,7 +24,7 @@ export function getPatients(registeredPatients: readonly Patient[] = []): Patien
 
 function getNextPatientId(patients: readonly Patient[]): string {
   const highestPatientNumber = patients.reduce((highest, patient) => {
-    const match = /^P-(\d+)$/.exec(patient.id);
+    const match = /(\d+)$/.exec(patient.id);
     if (!match) {
       return highest;
     }
@@ -33,9 +33,9 @@ function getNextPatientId(patients: readonly Patient[]): string {
     return Number.isSafeInteger(patientNumber)
       ? Math.max(highest, patientNumber)
       : highest;
-  }, 100);
+  }, 0);
 
-  return `P-${highestPatientNumber + 1}`;
+  return (highestPatientNumber + 1).toString().padStart(3, "0");
 }
 
 // TODO: Replace this frontend registration and score calculation with POST /api/patients.

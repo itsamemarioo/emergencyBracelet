@@ -77,22 +77,31 @@ export function RegisterPatientView({
     event.preventDefault();
     setError("");
 
-    if (!gender) {
-      setError("Choose a gender option before registering.");
-      return;
-    }
-
-    const age = Number(values.age);
-    const heightCm = Number(values.heightCm);
-    const weightKg = Number(values.weightKg);
     const name = values.name.trim();
+    const ageInput = values.age.trim();
+    const heightInput = values.heightCm.trim();
+    const weightInput = values.weightKg.trim();
     const braceletId = values.braceletId.trim();
     const shelterNumber = values.shelterNumber.trim();
 
     if (
       !name ||
+      !ageInput ||
+      !heightInput ||
+      !weightInput ||
+      !campZone ||
       !braceletId ||
-      !shelterNumber ||
+      !shelterNumber
+    ) {
+      setError("Please complete all required fields before registering.");
+      return;
+    }
+
+    const age = Number(ageInput);
+    const heightCm = Number(heightInput);
+    const weightKg = Number(weightInput);
+
+    if (
       !Number.isInteger(age) ||
       age < 0 ||
       age > 120 ||
@@ -157,11 +166,15 @@ export function RegisterPatientView({
 
         <form
           className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          noValidate
           onSubmit={handleSubmit}
         >
           <div>
             <label className={labelClassName} htmlFor="patient-name">
-              Full Name
+              Full Name{" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               autoComplete="name"
@@ -177,7 +190,10 @@ export function RegisterPatientView({
 
           <div>
             <label className={labelClassName} htmlFor="patient-age">
-              Age (years)
+              Age (years){" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               className={inputClassName}
@@ -194,7 +210,10 @@ export function RegisterPatientView({
 
           <div>
             <label className={labelClassName} htmlFor="patient-height">
-              Height (cm)
+              Height (cm){" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               className={inputClassName}
@@ -211,7 +230,10 @@ export function RegisterPatientView({
 
           <div>
             <label className={labelClassName} htmlFor="patient-weight">
-              Weight (kg)
+              Weight (kg){" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               className={inputClassName}
@@ -228,7 +250,10 @@ export function RegisterPatientView({
 
           <div className="relative" ref={genderMenuRef}>
             <span className={labelClassName} id="patient-gender-label">
-              Gender
+              Gender{" "}
+              <span className="font-normal text-slate-500">
+                (Optional)
+              </span>
             </span>
             <button
               aria-controls="patient-gender-options"
@@ -282,8 +307,13 @@ export function RegisterPatientView({
             )}
           </div>
 
-          <fieldset>
-            <legend className={labelClassName}>Camp ID / Zone</legend>
+          <fieldset aria-required="true">
+            <legend className={labelClassName}>
+              Camp ID / Zone{" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
+            </legend>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {campZones.map((zone) => (
                 <button
@@ -305,7 +335,10 @@ export function RegisterPatientView({
 
           <div>
             <label className={labelClassName} htmlFor="patient-bracelet">
-              Bracelet ID
+              Bracelet ID{" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               autoComplete="off"
@@ -323,7 +356,10 @@ export function RegisterPatientView({
 
           <div>
             <label className={labelClassName} htmlFor="patient-shelter">
-              Shelter Number
+              Shelter Number{" "}
+              <span aria-hidden="true" className="text-red-600">
+                *
+              </span>
             </label>
             <input
               autoComplete="off"

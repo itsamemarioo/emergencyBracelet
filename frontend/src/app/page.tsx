@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Plus, UserRoundPlus } from "lucide-react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { LoginView } from "@/components/LoginView";
+import { PatientDetailView } from "@/components/PatientDetailView";
 import { RegisterPatientView } from "@/components/RegisterPatientView";
 import { TriageTable } from "@/components/TriageTable";
 import { ADMIN_ACCOUNTS } from "@/data/mockData";
@@ -98,6 +99,9 @@ export default function Home() {
   const [currentView, setCurrentView] = useState<"dashboard" | "register">(
     "dashboard",
   );
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(
+    null,
+  );
   const [registrationNotice, setRegistrationNotice] = useState("");
 
   useEffect(() => {
@@ -130,6 +134,7 @@ export default function Home() {
 
   function handleLogout() {
     setCurrentView("dashboard");
+    setSelectedPatientId(null);
     setRegistrationNotice("");
 
     try {
@@ -166,9 +171,22 @@ export default function Home() {
     );
   }
 
+  const selectedPatient = patients.find(
+    (patient) => patient.id === selectedPatientId,
+  );
+  if (selectedPatient) {
+    return (
+      <PatientDetailView
+        onBack={() => setSelectedPatientId(null)}
+        patient={selectedPatient}
+      />
+    );
+  }
+
   return (
     <main className="dashboard-shell">
       <DashboardHeader
+        onSelectPatient={setSelectedPatientId}
         patients={patients}
         staff={staff}
         onLogout={handleLogout}
@@ -195,7 +213,10 @@ export default function Home() {
             Monitored patients · {patients.length} patients
           </div>
         </div>
-        <TriageTable patients={patients} />
+        <TriageTable
+          onSelectPatient={setSelectedPatientId}
+          patients={patients}
+        />
         <section
           aria-label="Patient registration"
           className="mt-6 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"

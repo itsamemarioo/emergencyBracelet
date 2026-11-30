@@ -15,6 +15,9 @@ import {
 import { ADMIN_ACCOUNTS } from "@/data/mockData";
 import type { StaffAccount } from "@/types/medical";
 
+const DEMO_LOGIN_EMAIL = "admin@carefirst.org";
+const DEMO_LOGIN_PASSWORDS = ["Rila2026", "Rilla2026"] as const;
+
 const features = [
   {
     title: "Live Bracelet Vitals",
@@ -49,11 +52,18 @@ export function LoginView({ onLogin, notice }: LoginViewProps) {
     setError("");
 
     // TODO(backend): Validate credentials with the authentication API.
-    const account = ADMIN_ACCOUNTS.find(
-      (candidate) =>
-        candidate.email.toLowerCase() === email.trim().toLowerCase() &&
-        candidate.password === password,
-    );
+    const account = ADMIN_ACCOUNTS.find((candidate) => {
+      const candidateEmail = candidate.email.toLowerCase();
+      const emailMatches = candidateEmail === email.trim().toLowerCase();
+      const passwordMatches =
+        candidate.password === password ||
+        (candidateEmail === DEMO_LOGIN_EMAIL &&
+          DEMO_LOGIN_PASSWORDS.some(
+            (demoPassword) => demoPassword === password,
+          ));
+
+      return emailMatches && passwordMatches;
+    });
 
     if (!account) {
       setError("Email or password is not correct. Please try again.");
@@ -224,7 +234,6 @@ export function LoginView({ onLogin, notice }: LoginViewProps) {
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
-
         </section>
       </div>
     </main>

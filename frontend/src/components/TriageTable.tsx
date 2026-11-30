@@ -5,6 +5,7 @@ import { getVitalUrgency } from "@/utils/triageEngine";
 import type { Patient, UrgencyLevel } from "@/types/medical";
 
 interface TriageTableProps {
+  onSelectPatient: (patientId: string) => void;
   patients: Patient[];
 }
 
@@ -14,7 +15,10 @@ const priorityLabels: Record<UrgencyLevel, string> = {
   stable: "Stable",
 };
 
-export function TriageTable({ patients }: TriageTableProps) {
+export function TriageTable({
+  onSelectPatient,
+  patients,
+}: TriageTableProps) {
   return (
     <div className="table-frame">
       <div className="table-scroll overflow-x-auto">
@@ -36,9 +40,16 @@ export function TriageTable({ patients }: TriageTableProps) {
           </thead>
           <tbody>
             {patients.map((patient) => (
-              <tr key={patient.id} className="hover:bg-teal-50/40 transition-colors">
+              <tr
+                className="hover:bg-teal-50/40 transition-colors"
+                key={patient.id}
+              >
                 <td className="min-w-[110px] whitespace-nowrap">
-                  <button type="button" className="group text-left cursor-pointer focus:outline-none">
+                  <button
+                    className="group text-left cursor-pointer focus:outline-none"
+                    onClick={() => onSelectPatient(patient.id)}
+                    type="button"
+                  >
                     <span className="block font-semibold text-slate-900 group-hover:text-teal-700 transition-colors">
                       {patient.name}
                     </span>

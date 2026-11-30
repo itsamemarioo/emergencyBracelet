@@ -18,7 +18,7 @@ export interface NewPatientData {
   age: number;
   heightCm: number;
   weightKg: number;
-  gender: Gender;
+  gender: Gender | null;
   campZone: PatientLocation;
   braceletId: string;
   shelterNumber: string;
@@ -30,7 +30,7 @@ export interface Patient {
   age: number;
   heightCm: number;
   weightKg: number;
-  gender: Gender;
+  gender: Gender | null;
   campZone: PatientLocation;
   braceletId: string;
   shelterNumber: string;
