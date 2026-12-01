@@ -8,7 +8,8 @@ import {
   ChevronRight,
   UserRoundPlus,
 } from "lucide-react";
-import type { Gender, NewPatientData, PatientLocation } from "@/types/medical";
+import type { Gender, NewPatientData } from "@/types/medical";
+import { birthDateToIso, calculateAge } from "@/utils/birthDate";
 
 interface RegisterPatientViewProps {
   onBack: () => void;
@@ -17,20 +18,14 @@ interface RegisterPatientViewProps {
 
 interface RegistrationFormValues {
   name: string;
-  age: string;
+  birthDate: string;
   heightCm: string;
   weightKg: string;
   braceletId: string;
-  shelterNumber: string;
+  location: string;
 }
 
 const genders: Gender[] = ["Female", "Male", "Other"];
-const campZones: PatientLocation[] = [
-  "Zone A",
-  "Zone B",
-  "Zone C",
-  "Zone D",
-];
 
 export function RegisterPatientView({
   onBack,
@@ -38,14 +33,13 @@ export function RegisterPatientView({
 }: RegisterPatientViewProps) {
   const [values, setValues] = useState<RegistrationFormValues>({
     name: "",
-    age: "",
+    birthDate: "",
     heightCm: "",
     weightKg: "",
     braceletId: "",
-    shelterNumber: "",
+    location: "",
   });
   const [gender, setGender] = useState<Gender | null>(null);
-  const [campZone, setCampZone] = useState<PatientLocation>("Zone A");
   const [isGenderMenuOpen, setIsGenderMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const genderMenuRef = useRef<HTMLDivElement>(null);
@@ -78,33 +72,29 @@ export function RegisterPatientView({
     setError("");
 
     const name = values.name.trim();
-    const ageInput = values.age.trim();
+    const birthDate = birthDateToIso(values.birthDate.trim());
     const heightInput = values.heightCm.trim();
     const weightInput = values.weightKg.trim();
     const braceletId = values.braceletId.trim();
-    const shelterNumber = values.shelterNumber.trim();
+    const location = values.location.trim();
 
     if (
       !name ||
-      !ageInput ||
+      !values.birthDate.trim() ||
       !heightInput ||
       !weightInput ||
-      !campZone ||
       !braceletId ||
-      !shelterNumber
+      !location
     ) {
       setError("Please complete all required fields before registering.");
       return;
     }
 
-    const age = Number(ageInput);
     const heightCm = Number(heightInput);
     const weightKg = Number(weightInput);
 
     if (
-      !Number.isInteger(age) ||
-      age < 0 ||
-      age > 120 ||
+      !birthDate ||
       !Number.isFinite(heightCm) ||
       heightCm < 30 ||
       heightCm > 250 ||
@@ -112,20 +102,21 @@ export function RegisterPatientView({
       weightKg < 1 ||
       weightKg > 500
     ) {
-      setError("Check the age, height, and weight values and try again.");
+      setError(
+        "Enter a valid date of birth in DD/MM/YYYY format, and check the height and weight values.",
+      );
       return;
     }
 
     try {
       onRegister({
         name,
-        age,
+        birthDate,
         heightCm,
         weightKg,
         gender,
-        campZone,
         braceletId,
-        shelterNumber,
+        location,
       });
     } catch (registrationError) {
       setError(
@@ -139,6 +130,8 @@ export function RegisterPatientView({
   const inputClassName =
     "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20";
   const labelClassName = "block text-sm font-semibold text-slate-700";
+  const birthDateIso = birthDateToIso(values.birthDate.trim());
+  const calculatedAge = birthDateIso ? calculateAge(birthDateIso) : Number.NaN;
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 md:px-8 md:py-12">
@@ -189,23 +182,28 @@ export function RegisterPatientView({
           </div>
 
           <div>
-            <label className={labelClassName} htmlFor="patient-age">
-              Age (years){" "}
+            <label className={labelClassName} htmlFor="patient-birth-date">
+              Date of Birth{" "}
               <span aria-hidden="true" className="text-red-600">
                 *
               </span>
             </label>
             <input
               className={inputClassName}
-              id="patient-age"
-              max="120"
-              min="0"
-              onChange={(event) => updateField("age", event.target.value)}
+              id="patient-birth-date"
+              inputMode="numeric"
+              maxLength={10}
+              onChange={(event) => updateField("birthDate", event.target.value)}
+              placeholder="DD/MM/YYYY"
               required
-              step="1"
-              type="number"
-              value={values.age}
+              type="text"
+              value={values.birthDate}
             />
+            {Number.isInteger(calculatedAge) && (
+              <p className="mt-1 text-xs text-slate-500">
+                Age: {calculatedAge} yrs
+              </p>
+            )}
           </div>
 
           <div>
@@ -307,32 +305,6 @@ export function RegisterPatientView({
             )}
           </div>
 
-          <fieldset aria-required="true">
-            <legend className={labelClassName}>
-              Camp ID / Zone{" "}
-              <span aria-hidden="true" className="text-red-600">
-                *
-              </span>
-            </legend>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {campZones.map((zone) => (
-                <button
-                  aria-pressed={campZone === zone}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
-                    campZone === zone
-                      ? "border-teal-700 bg-teal-50 text-teal-900"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-teal-300 hover:bg-slate-50"
-                  }`}
-                  key={zone}
-                  onClick={() => setCampZone(zone)}
-                  type="button"
-                >
-                  {zone}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
           <div>
             <label className={labelClassName} htmlFor="patient-bracelet">
               Bracelet ID{" "}
@@ -355,8 +327,8 @@ export function RegisterPatientView({
           </div>
 
           <div>
-            <label className={labelClassName} htmlFor="patient-shelter">
-              Shelter Number{" "}
+            <label className={labelClassName} htmlFor="patient-location">
+              Location{" "}
               <span aria-hidden="true" className="text-red-600">
                 *
               </span>
@@ -364,14 +336,12 @@ export function RegisterPatientView({
             <input
               autoComplete="off"
               className={inputClassName}
-              id="patient-shelter"
+              id="patient-location"
               maxLength={40}
-              onChange={(event) =>
-                updateField("shelterNumber", event.target.value)
-              }
-              placeholder="e.g., S-12"
+              onChange={(event) => updateField("location", event.target.value)}
+              placeholder="e.g., R10-3.46"
               required
-              value={values.shelterNumber}
+              value={values.location}
             />
           </div>
 

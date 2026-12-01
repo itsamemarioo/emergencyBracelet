@@ -17,6 +17,7 @@ import {
 import type { ReactNode } from "react";
 import type { Patient } from "@/types/medical";
 import { BodySymptomMap } from "@/components/BodySymptomMap";
+import { calculateAge } from "@/utils/birthDate";
 
 interface PatientDetailViewProps {
   patient: Patient;
@@ -345,17 +346,16 @@ export function PatientDetailView({
                   </span>
                 </span>
               </PatientField>
-              <PatientField label="Age">{`${patient.age} years`}</PatientField>
+              <PatientField label="Age">
+                {`${calculateAge(patient.birthDate)} years`}
+              </PatientField>
               <PatientField label="Gender">
                 {patient.gender ?? "Not provided"}
               </PatientField>
               <PatientField label="Height">{`${patient.heightCm} cm`}</PatientField>
               <PatientField label="Weight">{`${patient.weightKg} kg`}</PatientField>
-              <PatientField className="col-span-2" label="Camp zone">
-                {patient.campZone}
-                <span className="ml-1 text-slate-500">
-                  · Shelter {patient.shelterNumber}
-                </span>
+              <PatientField className="col-span-2" label="Location">
+                {patient.location}
               </PatientField>
             </dl>
 

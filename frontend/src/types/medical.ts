@@ -1,5 +1,4 @@
 export type UrgencyLevel = "critical" | "warning" | "stable";
-export type PatientLocation = "Zone A" | "Zone B" | "Zone C" | "Zone D";
 export type Gender = "Female" | "Male" | "Other";
 
 export interface Vitals {
@@ -15,28 +14,25 @@ export interface TriageResult {
 
 export interface NewPatientData {
   name: string;
-  age: number;
+  birthDate: string;
   heightCm: number;
   weightKg: number;
   gender: Gender | null;
-  campZone: PatientLocation;
   braceletId: string;
-  shelterNumber: string;
+  location: string;
 }
 
 export interface Patient {
   id: string;
   name: string;
-  age: number;
+  birthDate: string;
   heightCm: number;
   weightKg: number;
   gender: Gender | null;
-  campZone: PatientLocation;
   braceletId: string;
-  shelterNumber: string;
+  location: string;
   isConnected: boolean;
   displayName: string;
-  location: PatientLocation;
   primaryConcern: string;
   arrivalTime: string;
   vitals: Vitals;

@@ -59,7 +59,6 @@ export function registerPatient(
     id: getNextPatientId(currentPatients),
     braceletId: newPatientData.braceletId.trim(),
     displayName: newPatientData.name,
-    location: newPatientData.campZone,
     primaryConcern: "New arrival — initial assessment",
     arrivalTime: new Date().toISOString(),
     vitals,

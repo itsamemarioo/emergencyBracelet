@@ -29,7 +29,7 @@ export function TriageTable({
           <thead>
             <tr>
               <th scope="col">Patient</th>
-              <th scope="col">Location / Camp</th>
+              <th scope="col">Location</th>
               <th scope="col">Bracelet</th>
               <th scope="col">Primary concern</th>
               <th scope="col">Heart rate</th>
@@ -64,12 +64,7 @@ export function TriageTable({
                   </button>
                 </td>
                 <td className="min-w-[140px] whitespace-nowrap">
-                  <span className="font-semibold text-slate-800">
-                    {patient.campZone}
-                  </span>
-                  <span className="mt-1 block text-xs font-normal text-slate-600">
-                    Shelter {patient.shelterNumber}
-                  </span>
+                  <span className="font-semibold text-slate-800">{patient.location}</span>
                 </td>
                 <td className="min-w-[140px]">
                   <span className="mb-2 block font-semibold text-slate-800">

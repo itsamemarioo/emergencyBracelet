@@ -253,7 +253,7 @@ function PatientCategoryModal({
                     Name
                   </th>
                   <th className="border-b border-slate-200 px-4 py-3" scope="col">
-                    Location / Camp
+                    Location
                   </th>
                   <th className="border-b border-slate-200 px-4 py-3" scope="col">
                     Bracelet ID
@@ -285,10 +285,7 @@ function PatientCategoryModal({
                       {patient.name}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {patient.campZone}
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        Shelter {patient.shelterNumber}
-                      </span>
+                      {patient.location}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-slate-700">
                       {patient.braceletId}
