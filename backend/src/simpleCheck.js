@@ -1,13 +1,15 @@
 // Personal ("simple") check: is this night hour unusual for THIS person?
 // Ported from data_analysis/simple_check.py. TO CONFIRM = still TBD in the Design.
 //
-// Pure functions, no database and no files, like backend/src/triage.js.
+// Pure functions, no database and no files, like triage.js. patientStatus.js fetches the data
+// and passes the result of personalReasonAt() to evaluateStatus() in triage.js.
 // Input: the patient's readings, each { patient_id, measured_at: Date, heart_rate,
 // blood_oxygen, temperature } (same fields as the reading table; heart_rate and blood_oxygen
-// may be null). Only night readings are used, because there is no movement data and
+// may be null), or hours that were already summed up (see summariseHourlyRows).
+// Only night readings are used, because there is no movement data and
 // only a sleeping person counts as resting.
-// Output: checkAll() returns one { patient_id, hour, reason } per checked night hour.
-// reason is a text if the hour was unusual, null if not.
+// Output: checkAll() / checkHours() return one { patient_id, hour, reason } per checked night
+// hour. reason is a text if the hour was unusual, null if not.
 //
 // "Night" and "hour" use the server's local time zone, like the Python version.
 
@@ -24,7 +26,6 @@ export const FEATURES = ['hr_mean', 'hr_min', 'oxygen_mean', 'temp_mean'];
 export const MIN_CHANGE = { hr_mean: 5, hr_min: 5, oxygen_mean: 2, temp_mean: 0.5 };
 
 const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
 
 // --- small helpers ---------------------------------------------------------
 const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -101,6 +102,27 @@ export function summarise(readings) {
     });
   }
   return hours.sort((a, b) => compare(a.patient_id, b.patient_id) || a.hour - b.hour);
+}
+
+// The same as summarise(), for hours that the database already summed up (one row per hour):
+// { patient_id, hour: Date, heart_count, oxygen_count, hr_mean, hr_min, oxygen_mean, oxygen_min,
+// temp_mean }. This way the backend does not have to load 17 000 readings per day.
+export function summariseHourlyRows(rows) {
+  return rows
+    .filter((r) => isNight(r.hour)
+      && r.heart_count >= MIN_READINGS_PER_HOUR && r.oxygen_count >= MIN_READINGS_PER_HOUR
+      && r.temp_mean !== null)
+    .map((r) => ({
+      patient_id: r.patient_id,
+      hour: r.hour,
+      night: nightOf(r.hour),
+      hr_mean: r.hr_mean,
+      hr_min: r.hr_min,
+      oxygen_mean: r.oxygen_mean,
+      oxygen_min: r.oxygen_min,
+      temp_mean: r.temp_mean,
+    }))
+    .sort((a, b) => compare(a.patient_id, b.patient_id) || a.hour - b.hour);
 }
 
 // Hours where a safety rule could fire are not used to learn "normal".
@@ -193,7 +215,12 @@ export function buildReason(usual, hour) {
 // Checks every night hour that comes after each patient's learning period.
 // Returns [{ patient_id, hour: Date, reason: string | null }], oldest first per patient.
 export function checkAll(readings) {
-  const hours = summarise(readings);
+  return checkHours(summarise(readings));
+}
+
+// The same as checkAll(), starting from hours that are already summed up
+// (the result of summarise() or summariseHourlyRows()).
+export function checkHours(hours) {
   const results = [];
   const patients = [...new Set(hours.map((h) => h.patient_id))].sort(compare);
   for (const patientId of patients) {
@@ -211,4 +238,12 @@ export function checkAll(readings) {
     }
   }
   return results;
+}
+
+// The personal check result that counts at this moment: the last checked hour that has already
+// ended. It stays until the next checked hour ends. Results of ONE patient, as from checkHours().
+// Returns the reason text, or null if that hour was normal (or nothing was checked yet).
+export function personalReasonAt(results, now = new Date()) {
+  const ended = results.filter((r) => r.hour.getTime() + HOUR <= now.getTime());
+  return ended.length > 0 ? ended.at(-1).reason : null;
 }

@@ -74,7 +74,9 @@ function brokenFor(rule, readings, limits) {
 }
 
 // Returns { status, reason } for the patient. reason is null for green.
-export function evaluateStatus(readings, birthDate) {
+// personalReason (optional, from personalReasonAt() in simpleCheck.js): the night hour was
+// unusual for this person. That makes the status yellow, but never red: the rules above decide that.
+export function evaluateStatus(readings, birthDate, personalReason = null) {
   if (readings.length === 0) return { status: 'green', reason: null };
   const limits = limitsFor(birthDate);
   const newest = readings.at(-1);
@@ -86,6 +88,7 @@ export function evaluateStatus(readings, birthDate) {
       .filter(({ rule, duration }) => duration >= rule.minutes * MINUTE)
       .map(({ rule, duration }) =>
         rule.reason(Math.round(newest[rule.column]), Math.round(duration / MINUTE), limits));
+    if (status === 'yellow' && personalReason) reasons.push(personalReason);
     if (reasons.length > 0) return { status, reason: reasons.join(' ').slice(0, 255) };
   }
   return { status: 'green', reason: null };

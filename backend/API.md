@@ -126,6 +126,7 @@ ported from `data_analysis/pipeline.py`):
 | red | blood oxygen ≤ 92% for 5 minutes |
 | red | heart rate below / above the age-group limit for 10 minutes (adult 40–100, child 60–180 bpm) |
 | yellow | blood oxygen 93–94% for 5 minutes |
+| yellow | the last finished night hour (22:00–06:00) was unusual for this patient compared with their own previous nights (`src/simpleCheck.js`). Never overrides red |
 | green | none of the above |
 
 A `null` value or a gap of more than 1 minute between readings starts the count again.
