@@ -5,7 +5,7 @@ export const ADMIN_ACCOUNTS: StaffAccount[] = [
   {
     name: "Rila Gt",
     email: "admin@carefirst.org",
-    password: "Rilla2026",
+    password: "CareFirst2026",
     role: "Camp health administrator",
   },
 ];
