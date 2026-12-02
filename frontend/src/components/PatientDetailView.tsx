@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -15,18 +16,14 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Patient } from "@/types/medical";
+import type { Patient, VitalHistoryPoint } from "@/types/medical";
+import { getReadings } from "@/services/patientServices";
 import { BodySymptomMap } from "@/components/BodySymptomMap";
 import { calculateAge } from "@/utils/birthDate";
 
 interface PatientDetailViewProps {
   patient: Patient;
   onBack: () => void;
-}
-
-interface VitalHistoryPoint {
-  label: string;
-  value: number;
 }
 
 interface VitalChartProps {
@@ -39,7 +36,7 @@ interface VitalChartProps {
   normalRange: string;
   title: string;
   unit: string;
-  value: number;
+  value: number | null;
 }
 
 interface SavedClinicalNote {
@@ -173,15 +170,55 @@ const vitalStyles = {
   { badge: string; cardAccent: string; range: string }
 >;
 
-function formatVital(value: number, icon: VitalChartProps["icon"]): string {
+function formatVital(value: number | null, icon: VitalChartProps["icon"]): string {
+  if (value === null) {
+    return "—";
+  }
   return icon === "temperature" ? value.toFixed(1) : String(Math.round(value));
+}
+
+type Reading = Awaited<ReturnType<typeof getReadings>>[number];
+const CHART_STEP_MS = 5 * 60 * 1000;
+
+// One chart point per 5 minutes: the last value measured in that period.
+function toHistory(
+  readings: Reading[],
+  column: "heart_rate" | "blood_oxygen" | "temperature",
+): VitalHistoryPoint[] {
+  const points = new Map<number, VitalHistoryPoint>();
+  for (const reading of readings) {
+    const value = reading[column];
+    if (value === null) {
+      continue;
+    }
+    const time = Date.parse(reading.measured_at);
+    const step = Math.floor(time / CHART_STEP_MS);
+    const label = new Date(step * CHART_STEP_MS).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    points.set(step, { label, value });
+  }
+  return [...points.values()];
 }
 
 export function PatientDetailView({
   patient,
   onBack,
 }: PatientDetailViewProps) {
+  const [readings, setReadings] = useState<Reading[]>([]);
   const [clinicalNote, setClinicalNote] = useState("");
+
+  // Readings of the last 30 minutes for the trend charts, refreshed like the dashboard.
+  useEffect(() => {
+    const load = () => getReadings(patient.id).then(setReadings).catch(() => {});
+    const firstLoad = window.setTimeout(load, 0);
+    const timerId = window.setInterval(load, 5000);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(timerId);
+    };
+  }, [patient.id]);
   const [noteFeedback, setNoteFeedback] = useState("");
   const notesStorageKey = `carefirst-patient-notes:${patient.id}`;
   const subscribe = useCallback(
@@ -255,23 +292,9 @@ export function PatientDetailView({
     setNoteFeedback("Note deleted");
   }
 
-  // TODO: Replace these simulated trend points with timestamped readings from the patient API.
-  const heartRateHistory: VitalHistoryPoint[] = [
-    { label: "11:00", value: patient.vitals.heartRate - 13 },
-    { label: "11:15", value: patient.vitals.heartRate - 7 },
-    { label: "11:30", value: patient.vitals.heartRate - 3 },
-    { label: "11:40", value: patient.vitals.heartRate },
-  ];
-  const oxygenHistory: VitalHistoryPoint[] = [
-    { label: "11:00", value: patient.vitals.spo2 - 3 },
-    { label: "11:15", value: patient.vitals.spo2 - 1 },
-    { label: "11:33", value: patient.vitals.spo2 },
-  ];
-  const temperatureHistory: VitalHistoryPoint[] = [
-    { label: "11:00", value: patient.vitals.temperatureC - 0.6 },
-    { label: "11:15", value: patient.vitals.temperatureC - 0.2 },
-    { label: "11:33", value: patient.vitals.temperatureC },
-  ];
+  const heartRateHistory = toHistory(readings, "heart_rate");
+  const oxygenHistory = toHistory(readings, "blood_oxygen");
+  const temperatureHistory = toHistory(readings, "temperature");
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
@@ -486,13 +509,13 @@ export function PatientDetailView({
                 />
                 <VitalChart
                   accent="#d97706"
-                  axisLabels={["40°", "38.25°", "36.5°"]}
+                  axisLabels={["38°", "34°", "30°"]}
                   history={temperatureHistory}
                   icon="temperature"
-                  max={40}
-                  min={36.5}
-                  normalRange="Fever threshold: ≥38°C"
-                  title="Temperature"
+                  max={38}
+                  min={30}
+                  normalRange="Wrist skin, not core temperature"
+                  title="Skin temperature"
                   unit="°C"
                   value={patient.vitals.temperatureC}
                 />

@@ -39,7 +39,7 @@ Stack: Node.js, Express, PostgreSQL (plain SQL through the `pg` driver).
    npm run db:reset
    ```
 
-5. Start the server, then open http://localhost:3000/api/health in a browser:
+5. Start the server, then open http://localhost:4000/api/health in a browser:
 
    ```
    npm start
@@ -85,7 +85,7 @@ test/api.test.js         API tests
 - On the first start Windows may ask whether Node.js may use the network. Allow it for private networks.
 - University and guest Wi-Fi often block devices from talking to each other. A phone hotspot is the
   simplest way around it.
-- To check the connection, open `http://<that address>:3000/api/health` in a phone browser on the same network.
+- To check the connection, open `http://<that address>:4000/api/health` in a phone browser on the same network.
 
 ## Changing the database
 

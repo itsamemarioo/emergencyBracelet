@@ -295,13 +295,13 @@ function PatientCategoryModal({
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700">
                       <span className="block">
-                        Heart rate: {patient.vitals.heartRate} BPM
+                        Heart rate: {patient.vitals.heartRate ?? "—"} BPM
                       </span>
                       <span className="block">
-                        SpO₂: {patient.vitals.spo2}%
+                        SpO₂: {patient.vitals.spo2 ?? "—"}%
                       </span>
                       <span className="block">
-                        Temp: {patient.vitals.temperatureC.toFixed(1)}°C
+                        Temp: {patient.vitals.temperatureC?.toFixed(1) ?? "—"}°C
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">

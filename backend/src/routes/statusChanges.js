@@ -3,6 +3,7 @@ import {
   HttpError, badRequest, requireObject, requiredInt, requiredOneOf, optionalString,
   queryInt, queryTimestamp,
 } from '../validation.js';
+import { recordStatusChange } from '../patientStatus.js';
 
 // Keep in sync with the health_status domain in db/schema.sql.
 const STATUSES = ['green', 'yellow', 'red'];
@@ -21,28 +22,11 @@ export function statusChangesRouter(pool) {
     const newStatus = requiredOneOf(body.new_status, 'new_status', STATUSES);
     const reason = optionalString(body.reason, 'reason', 255);
 
-    // previous_status is taken from our own data, not from the request.
-    const { rows: [latest] } = await pool.query(
-      `SELECT new_status FROM status_change
-       WHERE patient_id = $1
-       ORDER BY changed_at DESC, status_change_id DESC
-       LIMIT 1`,
-      [patientId],
-    );
-
-    // Same status as now: nothing changed, nothing to store.
-    if (latest && latest.new_status === newStatus) {
-      return res.status(200).json({ changed: false, current_status: newStatus });
-    }
-
+    // Normally the backend sets the status itself after every reading (src/triage.js).
+    // This endpoint stays for a manual override, e.g. a nurse who checked the patient.
     try {
-      const { rows } = await pool.query(
-        `INSERT INTO status_change (patient_id, previous_status, new_status, reason)
-         VALUES ($1, $2, $3, $4)
-         RETURNING status_change_id, patient_id, changed_at, previous_status, new_status, reason`,
-        [patientId, latest ? latest.new_status : null, newStatus, reason],
-      );
-      res.status(201).json({ changed: true, status_change: rows[0] });
+      const result = await recordStatusChange(pool, patientId, newStatus, reason);
+      res.status(result.changed ? 201 : 200).json(result);
     } catch (err) {
       // The database refuses a patient_id that does not exist in the patient table.
       if (err.code === FOREIGN_KEY_VIOLATION) {

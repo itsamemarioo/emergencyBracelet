@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { getVitalUrgency } from "@/utils/triageEngine";
 import type { Patient, UrgencyLevel } from "@/types/medical";
 
 interface TriageTableProps {
@@ -76,30 +75,18 @@ export function TriageTable({
                   {patient.primaryConcern}
                 </td>
                 <td>
-                  <VitalReading
-                    label={`${patient.vitals.heartRate} beats per minute`}
-                    name="heartRate"
-                    value={patient.vitals.heartRate}
-                  >
-                    {patient.vitals.heartRate}
+                  <VitalReading label="beats per minute" value={patient.vitals.heartRate}>
+                    {formatValue(patient.vitals.heartRate)}
                   </VitalReading>
                 </td>
                 <td>
-                  <VitalReading
-                    label={`${patient.vitals.spo2} percent oxygen saturation`}
-                    name="spo2"
-                    value={patient.vitals.spo2}
-                  >
-                    {patient.vitals.spo2}%
+                  <VitalReading label="percent oxygen saturation" value={patient.vitals.spo2}>
+                    {formatValue(patient.vitals.spo2, "%")}
                   </VitalReading>
                 </td>
                 <td>
-                  <VitalReading
-                    label={`${patient.vitals.temperatureC.toFixed(1)} degrees Celsius`}
-                    name="temperatureC"
-                    value={patient.vitals.temperatureC}
-                  >
-                    {patient.vitals.temperatureC.toFixed(1)}°
+                  <VitalReading label="degrees Celsius (skin)" value={patient.vitals.temperatureC}>
+                    {formatValue(patient.vitals.temperatureC, "°", 1)}
                   </VitalReading>
                 </td>
                 <td>
@@ -132,22 +119,22 @@ function BraceletStatus({ connected }: { connected: boolean }) {
   );
 }
 
+function formatValue(value: number | null, unit = "", decimals = 0): string {
+  return value === null ? "—" : `${value.toFixed(decimals)}${unit}`;
+}
+
 interface VitalReadingProps {
   children: ReactNode;
   label: string;
-  name: "heartRate" | "spo2" | "temperatureC";
-  value: number;
+  value: number | null;
 }
 
-function VitalReading({ children, label, name, value }: VitalReadingProps) {
-  const level = getVitalUrgency(name, value);
+// Only shows the value. Whether it is dangerous is decided by the backend (the priority column).
+function VitalReading({ children, label, value }: VitalReadingProps) {
+  const fullLabel = value === null ? `No ${label} reading` : `${value} ${label}`;
 
   return (
-    <span
-      aria-label={label}
-      className={`vital-reading vital-reading--${level}`}
-      title={`${label} — ${priorityLabels[level]} range`}
-    >
+    <span aria-label={fullLabel} className="vital-reading" title={fullLabel}>
       {children}
     </span>
   );

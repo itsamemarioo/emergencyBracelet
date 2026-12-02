@@ -3,10 +3,10 @@
 //
 // Usage:
 //   npm run simulate
-//   npm run simulate -- --url http://192.168.1.20:3000 --interval 2 --count 10
+//   npm run simulate -- --url http://192.168.1.20:4000 --interval 2 --count 10
 //
 // Options:
-//   --url       backend address                 (default http://localhost:3000)
+//   --url       backend address                 (default http://localhost:4000)
 //   --interval  seconds between readings        (default 5)
 //   --serials   comma-separated serial numbers  (default BR-0001,BR-0002,BR-0003)
 //   --count     stop after this many rounds     (default: run until Ctrl+C)
@@ -21,7 +21,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const { values: options } = parseArgs({
   options: {
-    url: { type: 'string', default: 'http://localhost:3000' },
+    url: { type: 'string', default: 'http://localhost:4000' },
     interval: { type: 'string', default: '5' },
     serials: { type: 'string', default: 'BR-0001,BR-0002,BR-0003' },
     count: { type: 'string' },

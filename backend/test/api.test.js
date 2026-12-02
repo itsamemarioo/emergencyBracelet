@@ -7,6 +7,7 @@ import { config } from '../src/config.js';
 import { createPool } from '../src/db.js';
 import { createApp } from '../src/app.js';
 import { resetDatabase } from '../src/resetDatabase.js';
+import { evaluateStatus } from '../src/triage.js';
 
 if (!config.testDatabaseUrl) {
   throw new Error('TEST_DATABASE_URL is not set. Add a separate test database to .env (see .env.example).');
@@ -183,18 +184,23 @@ test('bad query parameters give 400', async () => {
 
 // ---------- status changes ----------
 
+// A new patient without a bracelet: no readings, so only these manual changes set the status.
+let manualId;
 test('status changes: first, repeated, then different status', async () => {
-  const first = await api('POST', '/api/status-changes', { patient_id: 1, new_status: 'green' });
+  manualId = (await api('POST', '/api/patients', {
+    full_name: 'No Bracelet', birth_date: '1990-01-01', height_cm: 170, weight_kg: 70, location: 'Tent 1',
+  })).body.patient_id;
+  const first = await api('POST', '/api/status-changes', { patient_id: manualId, new_status: 'green' });
   assert.equal(first.status, 201);
   assert.equal(first.body.changed, true);
   assert.equal(first.body.status_change.previous_status, null);
 
-  const same = await api('POST', '/api/status-changes', { patient_id: 1, new_status: 'green' });
+  const same = await api('POST', '/api/status-changes', { patient_id: manualId, new_status: 'green' });
   assert.equal(same.status, 200);
   assert.deepEqual(same.body, { changed: false, current_status: 'green' });
 
   const yellow = await api('POST', '/api/status-changes', {
-    patient_id: 1, new_status: 'yellow', reason: 'Blood oxygen below 94% for 5 minutes',
+    patient_id: manualId, new_status: 'yellow', reason: 'Blood oxygen below 94% for 5 minutes',
   });
   assert.equal(yellow.status, 201);
   assert.equal(yellow.body.status_change.previous_status, 'green'); // filled in by the server
@@ -210,9 +216,83 @@ test('invalid status changes give 400, unknown patient gives 404', async () => {
 });
 
 test('status history comes back newest first', async () => {
-  const res = await api('GET', '/api/status-changes?patient_id=1');
+  const res = await api('GET', `/api/status-changes?patient_id=${manualId}`);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.status_changes.map((s) => s.new_status), ['yellow', 'green']);
+});
+
+// ---------- triage (src/triage.js) ----------
+
+// One reading every 30 s, ending now. values: [heart_rate, blood_oxygen] per reading.
+function series(values) {
+  const now = Date.now();
+  return values.map(([heart_rate, blood_oxygen], i) => ({
+    measured_at: new Date(now - (values.length - 1 - i) * 30 * 1000), heart_rate, blood_oxygen,
+  }));
+}
+const repeat = (n, value) => Array.from({ length: n }, () => value);
+
+test('triage: normal readings are green', () => {
+  assert.deepEqual(evaluateStatus(series(repeat(30, [75, 97])), '1990-01-01'), { status: 'green', reason: null });
+});
+
+test('triage: oxygen 93% for 5 minutes is yellow, for 4 minutes still green', () => {
+  assert.equal(evaluateStatus(series(repeat(11, [75, 93])), '1990-01-01').status, 'yellow'); // 10 x 30 s
+  assert.equal(evaluateStatus(series(repeat(9, [75, 93])), '1990-01-01').status, 'green');   // 8 x 30 s
+});
+
+test('triage: oxygen 90% for 5 minutes is red, and red wins over yellow', () => {
+  const result = evaluateStatus(series(repeat(11, [75, 90])), '1990-01-01');
+  assert.equal(result.status, 'red');
+  assert.match(result.reason, /Blood oxygen 90%/);
+});
+
+test('triage: a missing value or a gap starts the count again', () => {
+  const withNull = [...repeat(6, [75, 90]), [75, null], ...repeat(6, [75, 90])];
+  assert.equal(evaluateStatus(series(withNull), '1990-01-01').status, 'green');
+
+  const readings = series(repeat(11, [75, 90]));
+  readings.slice(0, 5).forEach((r) => { r.measured_at = new Date(r.measured_at - 5 * 60 * 1000); }); // 5 min gap
+  assert.equal(evaluateStatus(readings, '1990-01-01').status, 'green');
+});
+
+test('triage: heart rate limits depend on age (child vs adult)', () => {
+  const fast = series(repeat(21, [150, 97])); // 10 minutes at 150 bpm
+  assert.equal(evaluateStatus(fast, '1990-01-01').status, 'red');                 // adult: above 100
+  const sixYearsAgo = `${new Date().getUTCFullYear() - 6}-01-01`;
+  assert.equal(evaluateStatus(fast, sixYearsAgo).status, 'green');                // child: limit is 180
+});
+
+test('a registered patient turns red after 5 minutes of low oxygen readings', async () => {
+  const created = await api('POST', '/api/patients', {
+    full_name: 'Test Patient', birth_date: '1980-06-15', height_cm: 170, weight_kg: 70,
+    gender: 'Other', location: 'Tent 4', serial_number: 'BR-TRIAGE',
+  });
+  assert.equal(created.status, 201);
+  const patientId = created.body.patient_id;
+
+  const taken = await api('POST', '/api/patients', {
+    full_name: 'Second', birth_date: '1980-06-15', height_cm: 170, weight_kg: 70,
+    location: 'Tent 4', serial_number: 'BR-TRIAGE',
+  });
+  assert.equal(taken.status, 409); // the bracelet is already worn
+
+  for (let seconds = 6 * 60; seconds >= 0; seconds -= 30) {
+    const sent = await api('POST', '/api/readings', {
+      serial_number: 'BR-TRIAGE', measured_at: new Date(Date.now() - seconds * 1000).toISOString(),
+      heart_rate: 80, blood_oxygen: 89, temperature: 33.5,
+    });
+    assert.equal(sent.status, 201);
+  }
+
+  const patient = (await api('GET', '/api/patients')).body.patients.find((p) => p.patient_id === patientId);
+  assert.equal(patient.current_status, 'red');
+  assert.match(patient.status_reason, /Blood oxygen 89%/);
+  assert.equal(patient.latest_reading.blood_oxygen, 89);
+  assert.equal(patient.gender, 'Other');
+
+  const history = (await api('GET', `/api/status-changes?patient_id=${patientId}`)).body.status_changes;
+  assert.deepEqual(history.map((s) => s.new_status), ['red', 'green']); // green first, red after 5 min
 });
 
 // ---------- patients ----------
@@ -220,15 +300,20 @@ test('status history comes back newest first', async () => {
 test('patients list has exact dates, numbers, bracelet and current status', async () => {
   const res = await api('GET', '/api/patients');
   assert.equal(res.status, 200);
-  assert.equal(res.body.patients.length, 3);
+  assert.ok(res.body.patients.length >= 3);
 
   const [anna, , maria] = res.body.patients;
   assert.equal(anna.birth_date, '1941-03-02'); // not shifted to the previous day
   assert.equal(anna.weight_kg, 58);
   assert.equal(anna.bracelet.serial_number, 'BR-0001');
   assert.equal(anna.bracelet.battery, 80);
-  assert.equal(anna.current_status, 'yellow');
-  assert.equal(maria.current_status, null); // no status recorded yet
+  assert.equal(anna.current_status, 'green'); // set by the backend from her readings
+  assert.equal(typeof anna.latest_reading.heart_rate, 'number');
+  assert.equal(typeof maria.latest_reading.heart_rate, 'number');
+  const manual = res.body.patients.find((p) => p.patient_id === manualId);
+  assert.equal(manual.current_status, 'yellow'); // set manually above
+  assert.equal(manual.bracelet, null);
+  assert.equal(manual.latest_reading, null);
 });
 
 // ---------- general ----------

@@ -3,6 +3,7 @@ import {
   badRequest, requireObject, requiredString, optionalInt, optionalNumber,
   optionalTimestamp, queryInt, queryTimestamp,
 } from '../validation.js';
+import { updatePatientStatus } from '../patientStatus.js';
 
 const MAX_ID = 2147483647; // largest Postgres integer
 const MINUTE = 60 * 1000;
@@ -45,6 +46,8 @@ export function readingsRouter(pool) {
        RETURNING reading_id, patient_id`,
       [braceletId, measuredAt, heartRate, bloodOxygen, temperature],
     );
+    // Every new reading can change the patient's status (rules in src/triage.js).
+    if (rows[0].patient_id !== null) await updatePatientStatus(pool, rows[0].patient_id);
     res.status(201).json(rows[0]);
   });
 

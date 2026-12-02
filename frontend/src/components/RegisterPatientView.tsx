@@ -13,7 +13,7 @@ import { birthDateToIso, calculateAge } from "@/utils/birthDate";
 
 interface RegisterPatientViewProps {
   onBack: () => void;
-  onRegister: (patient: NewPatientData) => void;
+  onRegister: (patient: NewPatientData) => Promise<void>;
 }
 
 interface RegistrationFormValues {
@@ -67,7 +67,7 @@ export function RegisterPatientView({
     setValues((current) => ({ ...current, [field]: value }));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -109,7 +109,7 @@ export function RegisterPatientView({
     }
 
     try {
-      onRegister({
+      await onRegister({
         name,
         birthDate,
         heightCm,

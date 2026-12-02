@@ -1,15 +1,11 @@
 export type UrgencyLevel = "critical" | "warning" | "stable";
 export type Gender = "Female" | "Male" | "Other";
 
+// null = the bracelet sent no value (or there is no reading yet).
 export interface Vitals {
-  heartRate: number;
-  spo2: number;
-  temperatureC: number;
-}
-
-export interface TriageResult {
-  urgencyScore: number;
-  urgencyLevel: UrgencyLevel;
+  heartRate: number | null;
+  spo2: number | null;
+  temperatureC: number | null;
 }
 
 export interface NewPatientData {
@@ -36,8 +32,13 @@ export interface Patient {
   primaryConcern: string;
   arrivalTime: string;
   vitals: Vitals;
-  urgencyScore: number;
+  // Decided by the backend (green / yellow / red), see backend/src/triage.js.
   urgencyLevel: UrgencyLevel;
+}
+
+export interface VitalHistoryPoint {
+  label: string;
+  value: number;
 }
 
 export interface StaffAccount {

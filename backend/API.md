@@ -5,7 +5,7 @@ It is a draft: if something does not work for your team, tell us and we will cha
 
 ## Conventions
 
-- Base URL: `http://<server-ip>:3000/api` (port can change).
+- Base URL: `http://<server-ip>:4000/api` (port can change).
 - Bodies are JSON, UTF-8. Requests with a body must have the header `Content-Type: application/json`, otherwise the server returns 400.
 - Timestamps are ISO 8601 in UTC, for example `"2026-11-29T10:55:00Z"`. Dates without time are `"YYYY-MM-DD"`.
   A timestamp must include a time zone (`Z` or an offset like `+03:00`); without one the server returns 400.
@@ -20,9 +20,10 @@ It is a draft: if something does not work for your team, tell us and we will cha
 |---|---|---|---|
 | `POST` | `/api/readings` | bracelet | Send one measurement |
 | `GET` | `/api/readings` | dashboard | Read measurements |
-| `POST` | `/api/status-changes` | dashboard | Record a status change (green / yellow / red) |
+| `POST` | `/api/status-changes` | dashboard | Manual status override (green / yellow / red) |
 | `GET` | `/api/status-changes` | dashboard | Read status change history |
-| `GET` | `/api/patients` | dashboard | List patients with their bracelet and current status (**proposed**) |
+| `GET` | `/api/patients` | dashboard | List patients with bracelet, current status and latest reading |
+| `POST` | `/api/patients` | dashboard | Register a patient and assign a bracelet |
 | `GET` | `/api/health` | anyone | Check that the server and the database are reachable |
 
 ---
@@ -117,7 +118,19 @@ One bracelet sends about 720 readings per hour and 17 000 per day, so keep perio
 
 ## 3. `POST /api/status-changes`: record a status change
 
-The dashboard team's logic decides when a patient's status changes and reports it here.
+**The backend sets the status itself** after every `POST /api/readings` (rules in `src/triage.js`,
+ported from `data_analysis/pipeline.py`):
+
+| Status | Rule |
+|---|---|
+| red | blood oxygen ≤ 92% for 5 minutes |
+| red | heart rate below / above the age-group limit for 10 minutes (adult 40–100, child 60–180 bpm) |
+| yellow | blood oxygen 93–94% for 5 minutes |
+| green | none of the above |
+
+A `null` value or a gap of more than 1 minute between readings starts the count again.
+This endpoint is only for a manual override (for example after a nurse checked the patient);
+the next reading will apply the rules again.
 
 **Request**
 
@@ -203,9 +216,9 @@ Sorted by `changed_at`, **newest first**, to fit an alert feed.
 
 ---
 
-## 5. `GET /api/patients`: list patients (proposed)
+## 5. `GET /api/patients`: list patients
 
-Not part of the four agreed endpoints. Readings and status changes only contain `patient_id`, so without this endpoint the dashboard cannot show names, rooms or the current status.
+Everything the dashboard needs in one request: patient data, bracelet, current status with its reason, and the newest reading.
 
 **Response** `200 OK`
 
@@ -218,8 +231,10 @@ Not part of the four agreed endpoints. Readings and status changes only contain 
       "birth_date": "1941-03-02",
       "height_cm": 162,
       "weight_kg": 58.0,
+      "gender": "Female",
       "location": "Building A, room 12",
       "notes": "Allergic to penicillin",
+      "created_at": "2026-11-29T08:00:00Z",
       "bracelet": {
         "bracelet_id": 1,
         "serial_number": "BR-0001",
@@ -227,13 +242,42 @@ Not part of the four agreed endpoints. Readings and status changes only contain 
         "last_seen_at": "2026-11-29T10:55:00Z"
       },
       "current_status": "yellow",
-      "status_changed_at": "2026-11-29T11:00:05Z"
+      "status_changed_at": "2026-11-29T11:00:05Z",
+      "status_reason": "Potentially low blood oxygen (93%) for 5 minutes. Please check with a finger oximeter.",
+      "latest_reading": {
+        "measured_at": "2026-11-29T11:00:05Z",
+        "heart_rate": 74,
+        "blood_oxygen": 93,
+        "temperature": 33.4
+      }
     }
   ]
 }
 ```
 
 `bracelet` is `null` if the patient has no bracelet now. `current_status` is `null` if no status was ever recorded.
+`latest_reading` is `null` if the patient has no readings; single values in it can be `null`.
+
+## 5b. `POST /api/patients`: register a patient
+
+```json
+{
+  "full_name": "Amina K.",
+  "birth_date": "1992-05-12",
+  "height_cm": 162,
+  "weight_kg": 58,
+  "gender": "Female",
+  "location": "Tent R10-3",
+  "notes": "optional",
+  "serial_number": "BR-0004"
+}
+```
+
+`gender` (`Female` / `Male` / `Other`), `notes` and `serial_number` are optional. An unknown serial number is registered as a new bracelet.
+
+- `201 Created`: `{ "patient_id": 4 }`
+- `400 Bad Request`: missing or invalid field.
+- `409 Conflict`: the bracelet is already worn by another patient.
 
 ---
 

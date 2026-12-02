@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Plus, UserRoundPlus } from "lucide-react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { LoginView } from "@/components/LoginView";
@@ -94,8 +94,8 @@ export default function Home() {
     getSessionSnapshot,
     () => SERVER_SESSION,
   );
-  // TODO: Replace the in-memory roster with patient data managed by the backend API.
-  const [patients, setPatients] = useState<Patient[]>(() => getPatients());
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [currentView, setCurrentView] = useState<"dashboard" | "register">(
     "dashboard",
   );
@@ -103,6 +103,28 @@ export default function Home() {
     null,
   );
   const [registrationNotice, setRegistrationNotice] = useState("");
+
+  const refreshPatients = useCallback(async () => {
+    try {
+      setPatients(await getPatients());
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not load patients.");
+    }
+  }, []);
+
+  // Bracelets send a reading about every 5 seconds, so we ask the backend just as often.
+  useEffect(() => {
+    if (!staff) {
+      return;
+    }
+    const firstLoad = window.setTimeout(refreshPatients, 0);
+    const timerId = window.setInterval(refreshPatients, 5000);
+    return () => {
+      window.clearTimeout(firstLoad);
+      window.clearInterval(timerId);
+    };
+  }, [staff, refreshPatients]);
 
   useEffect(() => {
     if (!registrationNotice) {
@@ -149,11 +171,12 @@ export default function Home() {
     }
   }
 
-  function handleRegisterPatient(newPatientData: NewPatientData) {
-    const updatedPatients = registerPatient(newPatientData, patients);
-    setPatients(updatedPatients);
+  // Errors are thrown on to RegisterPatientView, which shows them in the form.
+  async function handleRegisterPatient(newPatientData: NewPatientData) {
+    await registerPatient(newPatientData);
+    await refreshPatients();
     setRegistrationNotice(
-      `${newPatientData.name.trim()} was registered. Demo baseline vitals are shown until live bracelet readings are available.`,
+      `${newPatientData.name.trim()} was registered. Vitals appear as soon as the bracelet sends readings.`,
     );
     setCurrentView("dashboard");
   }
@@ -192,6 +215,14 @@ export default function Home() {
         onLogout={handleLogout}
       />
       <section className="dashboard-content" aria-labelledby="queue-title">
+        {loadError && (
+          <p
+            className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900"
+            role="alert"
+          >
+            {loadError}
+          </p>
+        )}
         {registrationNotice && (
           <p
             className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"

@@ -23,7 +23,8 @@ CREATE TABLE patient (
     birth_date  date         NOT NULL,          -- age is calculated from it
     height_cm   smallint     NOT NULL CHECK (height_cm BETWEEN 30 AND 250),
     weight_kg   numeric(4,1) NOT NULL CHECK (weight_kg BETWEEN 1 AND 400),
-    location    varchar(255) NOT NULL,          -- e.g. 'Building A, room 12'
+    gender      varchar(10)  CHECK (gender IN ('Female', 'Male', 'Other')),  -- NULL = not provided
+    location   varchar(255) NOT NULL,          -- e.g. 'Building A, room 12'
     notes       text,                           -- anything useful for treatment
     created_at  timestamptz  NOT NULL DEFAULT now()
 );
