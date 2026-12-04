@@ -59,6 +59,7 @@ Stack: Node.js, Express, PostgreSQL (plain SQL through the `pg` driver).
 | `npm run dev` | Start the server and restart it on every code change |
 | `npm run db:reset` | **Delete all data**, recreate the tables, load demo data (`-- --no-seed` to skip the data) |
 | `npm run simulate` | Send fake bracelet readings (options are described at the top of `scripts/simulator.js`) |
+| `npm run simulate:critical` | Send bad readings so patients turn red (low oxygen, high / low heart rate). Options at the top of `scripts/simulate-critical.js` |
 | `npm test` | Run the API tests against `TEST_DATABASE_URL` |
 
 ## Project structure

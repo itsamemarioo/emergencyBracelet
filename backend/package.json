@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "db:reset": "node scripts/db-reset.js",
     "simulate": "node scripts/simulator.js",
+    "simulate:critical": "node scripts/simulate-critical.js",
     "test": "node --test --test-concurrency=1"
   },
   "dependencies": {

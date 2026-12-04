@@ -36,30 +36,33 @@ The bracelet sends one reading per request, about every 5 seconds.
 
 ```json
 {
-  "serial_number": "BR-0001",
+  "device_id": "BR-0001",
   "measured_at": "2026-11-29T10:55:00Z",
-  "heart_rate": 72,
-  "blood_oxygen": 97,
-  "temperature": 33.4,
+  "heart_rate_bpm": 72,
+  "spo2_percent": 97,
+  "temperature_c": 33.4,
   "battery": 78
 }
 ```
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `serial_number` | string, up to 64 chars | yes | Unique serial number of the bracelet (for example its MAC address) |
+| `device_id` | string, up to 64 chars | yes | Unique id of the bracelet (for example its MAC address). Stored as the bracelet's `serial_number` |
 | `measured_at` | timestamp | no | When the measurement was taken. If missing, the server uses the time it received the request. Must be within the last 24 hours and at most 5 minutes ahead of server time, otherwise 400: that usually means the bracelet clock is not synced, so either sync it or leave the field out |
-| `heart_rate` | integer, 20–250 | no* | Beats per minute |
-| `blood_oxygen` | integer, 0–100 | no* | SpO2, % |
-| `temperature` | number, 20.0–45.0, one decimal | no* | Degrees Celsius |
+| `heart_rate_bpm` | integer, 20–250 | no* | Beats per minute |
+| `spo2_percent` | integer, 0–100 | no* | SpO2, % |
+| `temperature_c` | number, 20.0–45.0, one decimal | no* | Skin temperature, degrees Celsius |
 | `battery` | integer, 0–100 | no | Battery level, % |
 
-\* At least one of `heart_rate`, `blood_oxygen`, `temperature` must be present. A missing value can be omitted or sent as `null`.
+\* At least one of `heart_rate_bpm`, `spo2_percent`, `temperature_c` must be present. A missing value can be omitted or sent as `null`.
 If a sensor has no valid value (for example the bracelet is not on the wrist), send `null`, **not `0`**: a `0` is out of range and the whole request is rejected.
+
+These names are only for what the bracelet sends. Everything the dashboard reads back
+(`GET /api/readings`, `GET /api/patients`) uses the database names `serial_number`, `heart_rate`, `blood_oxygen`, `temperature`.
 
 **Behaviour**
 
-- An unknown `serial_number` is registered as a new bracelet automatically. The hardware team does not need to wait for us to add it.
+- An unknown `device_id` is registered as a new bracelet automatically. The hardware team does not need to wait for us to add it.
 - The reading is linked to the patient who wears the bracelet right now. If the bracelet is not assigned to anyone, the reading is stored with `patient_id: null` and the dashboard does not show it.
 - `battery`, if sent, updates the bracelet's last known battery level.
 

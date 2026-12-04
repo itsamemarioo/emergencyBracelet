@@ -19,15 +19,16 @@ export function readingsRouter(pool) {
   // POST /api/readings - the bracelet sends one measurement
   router.post('/', async (req, res) => {
     const body = requireObject(req.body);
-    const serialNumber = requiredString(body.serial_number, 'device_id', 64);
+    // Field names are the ones the bracelet firmware sends (API.md, section 1).
+    const serialNumber = requiredString(body.device_id, 'device_id', 64);
     const measuredAt = optionalTimestamp(body.measured_at, 'measured_at');
-    const heartRate = optionalInt(body.heart_rate, 'heart_rate_bpm', 20, 250);
-    const bloodOxygen = optionalInt(body.blood_oxygen, 'spo2_percent', 0, 100);
-    const temperature = optionalNumber(body.temperature, 'temperature_c', 20, 45);
+    const heartRate = optionalInt(body.heart_rate_bpm, 'heart_rate_bpm', 20, 250);
+    const bloodOxygen = optionalInt(body.spo2_percent, 'spo2_percent', 0, 100);
+    const temperature = optionalNumber(body.temperature_c, 'temperature_c', 20, 45);
     const battery = optionalInt(body.battery, 'battery', 0, 100);
 
     if (heartRate === null && bloodOxygen === null && temperature === null) {
-      throw badRequest('At least one of heart_rate, blood_oxygen, temperature is required');
+      throw badRequest('At least one of heart_rate_bpm, spo2_percent, temperature_c is required');
     }
     if (measuredAt) checkBraceletClock(measuredAt);
 

@@ -61,7 +61,7 @@ test('GET /api/health answers ok', async () => {
 
 test('a reading from an assigned bracelet is linked to its patient', async () => {
   const res = await api('POST', '/api/readings', {
-    serial_number: 'BR-0001', heart_rate: 72, blood_oxygen: 97, temperature: 33.4, battery: 80,
+    device_id: 'BR-0001', heart_rate_bpm: 72, spo2_percent: 97, temperature_c: 33.4, battery: 80,
   });
   assert.equal(res.status, 201);
   assert.equal(typeof res.body.reading_id, 'number');
@@ -69,12 +69,12 @@ test('a reading from an assigned bracelet is linked to its patient', async () =>
 });
 
 test('an unknown serial number is registered once, without wasting bracelet ids', async () => {
-  const first = await api('POST', '/api/readings', { serial_number: 'NEW-1', heart_rate: 70 });
+  const first = await api('POST', '/api/readings', { device_id: 'NEW-1', heart_rate_bpm: 70 });
   assert.equal(first.status, 201);
   assert.equal(first.body.patient_id, null); // nobody wears it yet
 
-  await api('POST', '/api/readings', { serial_number: 'NEW-1', heart_rate: 71 });
-  await api('POST', '/api/readings', { serial_number: 'NEW-2', heart_rate: 72 });
+  await api('POST', '/api/readings', { device_id: 'NEW-1', heart_rate_bpm: 71 });
+  await api('POST', '/api/readings', { device_id: 'NEW-2', heart_rate_bpm: 72 });
 
   const { rows } = await pool.query(
     "SELECT serial_number, bracelet_id FROM bracelet WHERE serial_number LIKE 'NEW-%' ORDER BY bracelet_id",
@@ -86,24 +86,24 @@ test('an unknown serial number is registered once, without wasting bracelet ids'
 });
 
 test('battery is updated when sent and kept when not sent', async () => {
-  await api('POST', '/api/readings', { serial_number: 'BR-0002', heart_rate: 75, battery: 64 });
-  await api('POST', '/api/readings', { serial_number: 'BR-0002', heart_rate: 76 });
+  await api('POST', '/api/readings', { device_id: 'BR-0002', heart_rate_bpm: 75, battery: 64 });
+  await api('POST', '/api/readings', { device_id: 'BR-0002', heart_rate_bpm: 76 });
   const { rows } = await pool.query("SELECT battery FROM bracelet WHERE serial_number = 'BR-0002'");
   assert.equal(rows[0].battery, 64);
 });
 
 test('invalid readings are rejected with 400 and a JSON error', async () => {
   const invalid = [
-    {},                                                                  // no serial_number
-    { serial_number: 'BR-0001' },                                        // no measurement
-    { serial_number: 'BR-0001', heart_rate: 0 },                         // 0 instead of null
-    { serial_number: 'BR-0001', heart_rate: '72' },                      // string, not number
-    { serial_number: 'BR-0001', heart_rate: 72.5 },                      // not an integer
-    { serial_number: 'BR-0001', temperature: 50 },                       // out of range
-    { serial_number: 'BR-0001', heart_rate: 72, measured_at: '2026-11-29T10:55:00' },  // no time zone
-    { serial_number: 'BR-0001', heart_rate: 72, measured_at: '1970-01-01T00:00:05Z' }, // clock never synced
-    { serial_number: 'BR-0001', heart_rate: 72, measured_at: new Date(Date.now() + 3600e3).toISOString() },
-    [{ serial_number: 'BR-0001', heart_rate: 72 }],                      // array, not object
+    {},                                                                  // no device_id
+    { device_id: 'BR-0001' },                                        // no measurement
+    { device_id: 'BR-0001', heart_rate_bpm: 0 },                         // 0 instead of null
+    { device_id: 'BR-0001', heart_rate_bpm: '72' },                      // string, not number
+    { device_id: 'BR-0001', heart_rate_bpm: 72.5 },                      // not an integer
+    { device_id: 'BR-0001', temperature_c: 50 },                       // out of range
+    { device_id: 'BR-0001', heart_rate_bpm: 72, measured_at: '2026-11-29T10:55:00' },  // no time zone
+    { device_id: 'BR-0001', heart_rate_bpm: 72, measured_at: '1970-01-01T00:00:05Z' }, // clock never synced
+    { device_id: 'BR-0001', heart_rate_bpm: 72, measured_at: new Date(Date.now() + 3600e3).toISOString() },
+    [{ device_id: 'BR-0001', heart_rate_bpm: 72 }],                      // array, not object
   ];
   for (const body of invalid) {
     const res = await api('POST', '/api/readings', body);
@@ -114,19 +114,19 @@ test('invalid readings are rejected with 400 and a JSON error', async () => {
 
 test('null values are accepted as "no value"', async () => {
   const res = await api('POST', '/api/readings', {
-    serial_number: 'BR-0001', heart_rate: 73, blood_oxygen: null, temperature: null, battery: null,
+    device_id: 'BR-0001', heart_rate_bpm: 73, spo2_percent: null, temperature_c: null, battery: null,
   });
   assert.equal(res.status, 201);
 });
 
 test('broken JSON gives a JSON error, not an HTML page', async () => {
-  const res = await api('POST', '/api/readings', '{"serial_number": "BR-0001",', { raw: true });
+  const res = await api('POST', '/api/readings', '{"device_id": "BR-0001",', { raw: true });
   assert.equal(res.status, 400);
   assert.match(res.body.error, /not valid JSON/);
 });
 
 test('a body without Content-Type: application/json gives a clear error', async () => {
-  const res = await api('POST', '/api/readings', JSON.stringify({ serial_number: 'BR-0001', heart_rate: 70 }), {
+  const res = await api('POST', '/api/readings', JSON.stringify({ device_id: 'BR-0001', heart_rate_bpm: 70 }), {
     raw: true, headers: { 'Content-Type': 'text/plain' },
   });
   assert.equal(res.status, 400);
@@ -158,7 +158,7 @@ test('readings of unassigned bracelets are not returned', async () => {
 
 test('when there are more readings than limit, the newest ones are kept', async () => {
   for (const n of [5, 4, 3, 2, 1]) {
-    await api('POST', '/api/readings', { serial_number: 'BR-0003', heart_rate: 60 + n, measured_at: minutesAgo(n) });
+    await api('POST', '/api/readings', { device_id: 'BR-0003', heart_rate_bpm: 60 + n, measured_at: minutesAgo(n) });
   }
   const res = await api('GET', '/api/readings?patient_id=3&limit=3');
   assert.equal(res.body.truncated, true);
@@ -279,8 +279,8 @@ test('a registered patient turns red after 5 minutes of low oxygen readings', as
 
   for (let seconds = 6 * 60; seconds >= 0; seconds -= 30) {
     const sent = await api('POST', '/api/readings', {
-      serial_number: 'BR-TRIAGE', measured_at: new Date(Date.now() - seconds * 1000).toISOString(),
-      heart_rate: 80, blood_oxygen: 89, temperature: 33.5,
+      device_id: 'BR-TRIAGE', measured_at: new Date(Date.now() - seconds * 1000).toISOString(),
+      heart_rate_bpm: 80, spo2_percent: 89, temperature_c: 33.5,
     });
     assert.equal(sent.status, 201);
   }

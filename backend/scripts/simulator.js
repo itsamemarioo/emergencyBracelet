@@ -67,12 +67,12 @@ function nextReading(b, round) {
   if (round > 0 && round % 60 === 0) b.battery = Math.max(0, b.battery - 1);
 
   return {
-    serial_number: b.serial,
+    device_id: b.serial,
     measured_at: new Date().toISOString(),
-    heart_rate: Math.round(b.heartRate),
+    heart_rate_bpm: Math.round(b.heartRate),
     // Now and then the oxygen sensor gives no value; a real bracelet sends null then.
-    blood_oxygen: Math.random() < 0.02 ? null : Math.round(b.bloodOxygen),
-    temperature: Math.round(b.temperature * 10) / 10,
+    spo2_percent: Math.random() < 0.02 ? null : Math.round(b.bloodOxygen),
+    temperature_c: Math.round(b.temperature * 10) / 10,
     battery: b.battery,
   };
 }
@@ -100,7 +100,7 @@ for (let round = 0; round < maxRounds; round++) {
   const results = await Promise.all(readings.map(send));
 
   const line = readings.map((r, i) =>
-    `${r.serial_number} HR ${r.heart_rate} SpO2 ${r.blood_oxygen ?? '--'} T ${r.temperature} -> ${results[i]}`,
+    `${r.device_id} HR ${r.heart_rate_bpm} SpO2 ${r.spo2_percent ?? '--'} T ${r.temperature_c} -> ${results[i]}`,
   );
   console.log(`${new Date().toLocaleTimeString()} #${round}  ${line.join('  |  ')}`);
 
